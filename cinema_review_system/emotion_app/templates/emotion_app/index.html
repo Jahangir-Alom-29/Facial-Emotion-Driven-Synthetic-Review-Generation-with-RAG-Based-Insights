@@ -1,0 +1,77 @@
+{% extends 'emotion_app/base.html' %}
+
+{% block title %}Home - ReviewGen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="hero-section">
+        <h1>Facial Emotion–Driven Synthetic Review Generation with RAG-Based Insights</h1>
+    </div>
+
+    <div class="card-grid">
+        <div class="feature-card">
+            <div class="card-icon">📷</div>
+            <h3>Capture Emotion</h3>
+            <p>Use your camera to capture your facial expression after watching a movie to generate an AI-powered review.</p>
+            
+            <form method="get" action="{% url 'capture_emotion' %}" class="movie-form">
+                <div class="form-group">
+                    <label for="movie_id">Movie ID:</label>
+                    <input type="text" id="movie_id" name="movie_id" value="MOVIE_001" required 
+                           class="form-input" placeholder="Enter movie ID">
+                </div>
+                <button type="submit" class="btn btn-primary">Start Emotion Capture</button>
+            </form>
+        </div>
+
+        <div class="feature-card">
+            <div class="card-icon">📊</div>
+            <h3>Movie Analytics</h3>
+            <p>View comprehensive analytics and emotion distribution for any movie.</p>
+            
+            <form method="get" action="{% url 'movie_summary' %}" class="movie-form">
+                <div class="form-group">
+                    <label for="analytics_movie_id">Movie ID:</label>
+                    <input type="text" id="analytics_movie_id" name="movie_id" value="MOVIE_001" required 
+                           class="form-input" placeholder="Enter movie ID">
+                </div>
+                <button type="submit" class="btn btn-primary">View Analytics</button>
+            </form>
+            <div class="button-group" style="margin-top: 10px;">
+                <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary">Admin Dashboard</a>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <h3>System Statistics</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-number" id="total-reviews">0</span>
+                    <span class="stat-label">Total Reviews</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="total-movies">0</span>
+                    <span class="stat-label">Movies Analyzed</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Fetch statistics
+    fetch("{% url 'get_statistics' %}")
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('total-reviews').textContent = data.total_reviews || 0;
+                document.getElementById('total-movies').textContent = data.total_movies || 0;
+            }
+        })
+        .catch(error => console.error('Error fetching statistics:', error));
+});
+</script>
+{% endblock %}

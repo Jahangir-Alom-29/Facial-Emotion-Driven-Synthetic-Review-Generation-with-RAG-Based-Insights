@@ -1,0 +1,106 @@
+{% extends 'emotion_app/base.html' %}
+
+{% block title %}Admin Dashboard - Cinema Review System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-section">
+        <h1>Admin Dashboard</h1>
+    </div>
+
+    <div class="search-section">
+        <form method="get" class="search-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="movie_id">Movie ID:</label>
+                    <input type="text" id="movie_id" name="movie_id" value="{{ movie_id }}" 
+                           class="form-input" placeholder="Filter by movie ID (optional)">
+                </div>
+                <div class="form-group">
+                    <label for="query">Search Query:</label>
+                    <input type="text" id="query" name="query" value="{{ query }}" 
+                           class="form-input" placeholder="Enter search terms...">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">Search Reviews</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if results %}
+        <div class="results-section">
+            <h2>Search Results ({{ results.count }} found)</h2>
+            
+            {% if results.success %}
+                {% if results.count > 0 %}
+                    <div class="results-grid">
+                        {% for review in results.reviews %}
+                        <div class="review-card">
+                            <div class="review-header">
+                                <span class="movie-id">{{ review.movie_id }}</span>
+                                <span class="emotion-badge emotion-{{ review.emotion }}">
+                                    {{ review.emotion|title }}
+                                </span>
+                            </div>
+                            <p class="review-text">{{ review.text }}</p>
+                            <div class="review-footer">
+                                <small>{{ review.timestamp }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-results">
+                        <p>No reviews found matching your search criteria.</p>
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="error-message">
+                    <p>Error: {{ results.error }}</p>
+                </div>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="welcome-message">
+            <div class="info-card">
+                <h3>💡 Search Tips </h3>
+                <ul>
+                    <li><strong>Emotion-based queries:</strong>
+                        <ul>
+                            <li>"Reviews of happy people"</li>
+                            <li>"Show all sad reactions"</li>
+                            <li>"Find angry viewers"</li>
+                            <li>"People who were surprised"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Time-based queries:</strong>
+                        <ul>
+                            <li>"Show all negative reactions of today"</li>
+                            <li>"Recent positive reviews"</li>
+                            <li>"This week's emotional responses"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Movie analysis queries:</strong>
+                        <ul>
+                            <li>"Find the most surprising movie this week"</li>
+                            <li>"Show the emotion mix for this movie"</li>
+                            <li>"What did people love about this film"</li>
+                            <li>"Disappointing aspects of the movie"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Sentiment queries:</strong>
+                        <ul>
+                            <li>"Best reviews with positive sentiment"</li>
+                            <li>"Critical or negative feedback"</li>
+                            <li>"Mixed reactions"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Pro tip:</strong> Combine with Movie ID filter for specific movie analysis, or leave empty to search across all movies</li>
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

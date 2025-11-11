@@ -1,0 +1,109 @@
+{% extends 'emotion_app/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Movie Analytics - ReviewGen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header-section">
+        <h1>Movie Analytics & Summary</h1>
+    </div>
+
+    <div class="search-section">
+        <form method="get" class="summary-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="movie_id">Select Movie:</label>
+                    <select id="movie_id" name="movie_id" class="form-select">
+                        <option value="">-- Select a Movie --</option>
+                        {% for movie in available_movies %}
+                            <option value="{{ movie }}" {% if movie == movie_id %}selected{% endif %}>
+                                {{ movie }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">Generate Summary</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if summary %}
+        {% if summary.success %}
+            <div class="analytics-section">
+                <h2>Analytics for: <strong>{{ movie_id }}</strong></h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Reviews</h3>
+                        <div class="stat-number">{{ summary.total_reviews }}</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <h3>Sentiment Score</h3>
+                        <div class="stat-number">{{ summary.avg_sentiment|floatformat:2 }}/1.0</div>
+                        <div class="sentiment-badge sentiment-{{ summary.sentiment_category|lower }}">
+                            {{ summary.sentiment_category }}
+                        </div>
+                    </div>
+                </div>
+
+                {% if summary.ai_summary %}
+                <div class="ai-summary-section">
+                    <h3>🤖 AI-Generated Summary</h3>
+                    <div class="ai-summary-box">
+                        <p>{{ summary.ai_summary }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="emotion-distribution">
+                    <h3>Emotion Distribution</h3>
+                    <div class="distribution-chart">
+                        {% for emotion, count in summary.emotion_distribution.items %}
+                        <div class="emotion-bar">
+                            <div class="emotion-label">{{ emotion|title }}</div>
+                            <div class="bar-container">
+                                <div class="bar-fill emotion-{{ emotion }}" 
+                                     style="width: {{ count|percentage:summary.total_reviews }}%">
+                                    <span class="bar-count">{{ count }}</span>
+                                </div>
+                            </div>
+                            <div class="percentage">
+                                {{ count|percentage:summary.total_reviews|floatformat:1 }}%
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="error-section">
+                <div class="error-message">
+                    <h3>❌ Error</h3>
+                    <p>{{ summary.error }}</p>
+                </div>
+            </div>
+        {% endif %}
+    {% elif movie_id %}
+        <div class="no-data-message">
+            <p>No data available for movie: <strong>{{ movie_id }}</strong></p>
+        </div>
+    {% else %}
+        <div class="welcome-message">
+            <div class="info-card">
+                <h3>📈 Analytics Features</h3>
+                <ul>
+                    <li>Emotion distribution across all reviews</li>
+                    <li>Overall sentiment scoring</li>
+                    <li>Audience reception analysis</li>
+                </ul>
+                <p>Select a movie from the dropdown to view its analytics.</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

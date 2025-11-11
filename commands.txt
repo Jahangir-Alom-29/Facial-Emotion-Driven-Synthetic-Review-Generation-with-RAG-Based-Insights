@@ -1,0 +1,41 @@
+py -3.11 -m venv myvenv
+
+.\myvenv\Scripts\activate
+
+pip install -r requirements.txt
+
+Remove-Item -Recurse -Force myvenv
+
+Camera → Facial Emotion Detection → Synthetic Review Generation → Vector DB Storage → Admin Query → Summary & Rating
+
+
+cinema_review/
+├── manage.py
+├── cinema_review/
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── reviews/
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── ai_components.py
+│   ├── views.py
+│   ├── urls.py
+│   └── templates/
+│       └── reviews/
+│           ├── base.html
+│           ├── index.html
+│           ├── capture.html
+│           ├── admin.html
+│           └── summary.html
+├── static/
+│   └── reviews/
+│       └── css/
+│           └── style.css
+├── media/
+│   └── captures/
+├── requirements.txt
+└── README.md

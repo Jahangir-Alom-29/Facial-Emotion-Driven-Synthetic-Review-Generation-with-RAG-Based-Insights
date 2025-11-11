@@ -1,0 +1,221 @@
+{% extends 'emotion_app/base.html' %}
+
+{% block title %}Capture Emotion - ReviewGen{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% csrf_token %}
+    <div class="header-section">
+        <h1>Capture Your Emotion</h1>
+        <p class="subtitle">Movie: <strong>{{ movie_id }}</strong></p>
+        <p>Use your camera to capture a clear photo of your face to generate an AI-powered movie review based on your emotional expression.</p>
+    </div>
+
+    <div class="capture-container">
+        <div class="camera-section" id="cameraSection">
+            <h3>Camera Capture</h3>
+            <div class="camera-container">
+                <video id="videoElement" autoplay playsinline></video>
+                <canvas id="canvasElement" style="display: none;"></canvas>
+            </div>
+            <div class="camera-controls">
+                <button type="button" class="btn btn-primary" id="startCameraBtn" onclick="startCamera()">
+                    📹 Start Camera
+                </button>
+                <button type="button" class="btn btn-success" id="captureBtn" onclick="captureImage()" style="display: none;">
+                    📸 Capture Photo
+                </button>
+            </div>
+        </div>
+
+        <div class="preview-section" id="previewSection" style="display: none;">
+            <h3>Captured Image</h3>
+            <div class="image-preview">
+                <img id="imagePreview" src="#" alt="Preview">
+            </div>
+            <div class="preview-controls">
+                <button type="button" class="btn btn-success" onclick="processImage()">
+                    Analyze Emotion & Generate Review
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="retakePhoto()">
+                    Retake Photo
+                </button>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <h3>Analysis Results</h3>
+            <div class="result-card">
+                <div class="emotion-display">
+                    <span class="emotion-label">Detected Emotion:</span>
+                    <span class="emotion-value" id="emotionResult"></span>
+                </div>
+                <div class="review-display">
+                    <h4>Generated Review:</h4>
+                    <p id="reviewResult" class="review-text"></p>
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="location.reload()">Capture Another</button>
+                    <a href="{% url 'index' %}" class="btn btn-secondary">Return Home</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading-section" id="loadingSection" style="display: none;">
+            <div class="loading-spinner"></div>
+            <p>Analyzing emotion and generating review...</p>
+        </div>
+
+        <div class="error-section" id="errorSection" style="display: none;">
+            <div class="error-message">
+                <h4>❌ Error</h4>
+                <p id="errorMessage"></p>
+                <button class="btn btn-secondary" onclick="location.reload()">Try Again</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="movieId" value="{{ movie_id }}">
+{% endblock %}
+
+{% block scripts %}
+<script>
+let videoStream = null;
+let capturedImageBlob = null;
+
+// Start camera function
+async function startCamera() {
+    try {
+        const constraints = {
+            video: {
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'user'
+            }
+        };
+        
+        videoStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const videoElement = document.getElementById('videoElement');
+        videoElement.srcObject = videoStream;
+        
+        // Show capture button, hide start button
+        document.getElementById('startCameraBtn').style.display = 'none';
+        document.getElementById('captureBtn').style.display = 'inline-block';
+    } catch (error) {
+        alert('Error accessing camera: ' + error.message);
+        console.error('Camera error:', error);
+    }
+}
+
+// Capture image from video stream
+function captureImage() {
+    const video = document.getElementById('videoElement');
+    const canvas = document.getElementById('canvasElement');
+    const context = canvas.getContext('2d');
+    
+    // Set canvas size to match video
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw video frame to canvas
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Convert canvas to blob
+    canvas.toBlob(function(blob) {
+        capturedImageBlob = blob;
+        
+        // Display preview
+        const imageUrl = URL.createObjectURL(blob);
+        document.getElementById('imagePreview').src = imageUrl;
+        
+        // Stop camera stream
+        stopCamera();
+        
+        // Show preview section, hide camera section
+        document.getElementById('cameraSection').style.display = 'none';
+        document.getElementById('previewSection').style.display = 'block';
+    }, 'image/jpeg', 0.95);
+}
+
+// Stop camera stream
+function stopCamera() {
+    if (videoStream) {
+        videoStream.getTracks().forEach(track => track.stop());
+        videoStream = null;
+    }
+}
+
+// Retake photo function
+function retakePhoto() {
+    capturedImageBlob = null;
+    document.getElementById('previewSection').style.display = 'none';
+    document.getElementById('cameraSection').style.display = 'block';
+    document.getElementById('startCameraBtn').style.display = 'inline-block';
+    document.getElementById('captureBtn').style.display = 'none';
+}
+
+// Process image function
+function processImage() {
+    if (!capturedImageBlob) return;
+    
+    const formData = new FormData();
+    formData.append('image', capturedImageBlob, 'capture.jpg');
+    formData.append('movie_id', document.getElementById('movieId').value);
+    
+    // Get CSRF token from cookie or from the page
+    const csrftoken = getCookie('csrftoken') || document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    
+    // Show loading, hide preview
+    document.getElementById('previewSection').style.display = 'none';
+    document.getElementById('loadingSection').style.display = 'block';
+    
+    fetch('/process-capture/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('loadingSection').style.display = 'none';
+        
+        if (data.success) {
+            document.getElementById('emotionResult').textContent = data.emotion;
+            document.getElementById('reviewResult').textContent = data.review;
+            document.getElementById('resultsSection').style.display = 'block';
+        } else {
+            document.getElementById('errorMessage').textContent = data.error;
+            document.getElementById('errorSection').style.display = 'block';
+        }
+    })
+    .catch(error => {
+        document.getElementById('loadingSection').style.display = 'none';
+        document.getElementById('errorMessage').textContent = 'Network error: ' + error;
+        document.getElementById('errorSection').style.display = 'block';
+    });
+}
+
+// Utility function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    stopCamera();
+});
+</script>
+{% endblock %}
